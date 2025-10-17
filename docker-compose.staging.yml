@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  django:
+    build:
+      dockerfile: Dockerfile
+    environment:
+      ENVIRONMENT: staging
+      DEBUG: "False"
+    command: >
+      bash -c "python manage.py migrate &&
+               python manage.py collectstatic --noinput &&
+               gunicorn middleware.wsgi:application --bind 0.0.0.0:8000"
+
+networks:
+  django_network:
+    external: true

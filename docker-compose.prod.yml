@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  django:
+    build:
+      dockerfile: Dockerfile
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "False"
+    restart: always
+    command: >
+      bash -c "python manage.py migrate &&
+               python manage.py collectstatic --noinput &&
+               gunicorn users_graphl.wsgi:application --bind 0.0.0.0:8000 --workers 4"
+
+networks:
+  django_network:
+    external: true

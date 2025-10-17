@@ -1,0 +1,318 @@
+"""Mutaciones de GraphQL para usuarios, perfiles, grupos y permisos"""
+
+import graphene
+
+from .base_mutation import BaseMutation
+from .services.group_service import GroupService
+from .services.permission_service import (
+    PermissionCategoryPermissionService,
+    PermissionCategoryService,
+)
+from .services.profile_service import ProfileService
+from .services.user_service import UserService
+from .types import (
+    GroupInputType,
+    GroupType,
+    PermissionCategoryInputType,
+    PermissionCategoryPermissionInputType,
+    PermissionCategoryPermissionType,
+    PermissionCategoryType,
+    ProfileInputType,
+    ProfileType,
+    UserInputType,
+    UserType,
+)
+
+# ============================================
+# MUTACIONES DE USUARIOS
+# ============================================
+
+
+class CreateUser(BaseMutation):
+    """Mutación para crear un usuario"""
+
+    class Arguments:
+        input = UserInputType(required=True)
+
+    user = graphene.Field(UserType)
+
+    @classmethod
+    def mutate(cls, root, info, input):
+        data = {
+            "username": input.username,
+            "email": input.email,
+            "password": input.password,
+            "name": input.name,
+            "paternal_sure_name": input.paternal_sure_name,
+            "maternal_sure_name": input.maternal_sure_name,
+            "role_id": input.get("role_id"),
+            "is_active": input.get("is_active", True),
+        }
+        result = UserService.create_user(data)
+        return cls.build(result)
+
+
+class UpdateUser(BaseMutation):
+    """Mutación para actualizar un usuario"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+        username = graphene.String(required=False)
+        email = graphene.String(required=False)
+        password = graphene.String(required=False)
+        name = graphene.String(required=False)
+        paternal_sure_name = graphene.String(required=False)
+        maternal_sure_name = graphene.String(required=False)
+        role_id = graphene.Int(required=False)
+        is_active = graphene.Boolean(required=False)
+
+    user = graphene.Field(UserType)
+
+    @classmethod
+    def mutate(cls, root, info, id, **kwargs):
+        data = {k: v for k, v in kwargs.items() if v is not None}
+        result = UserService.update_user(id, data)
+        return cls.build(result)
+
+
+class DeleteUser(BaseMutation):
+    """Mutación para eliminar un usuario"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info, id):
+        result = UserService.delete_user(id)
+        return cls.build(result)
+
+
+# ============================================
+# MUTACIONES DE GRUPOS
+# ============================================
+
+
+class CreateGroup(BaseMutation):
+    """Mutación para crear un grupo/rol"""
+
+    class Arguments:
+        input = GroupInputType(required=True)
+
+    group = graphene.Field(GroupType)
+
+    @classmethod
+    def mutate(cls, root, info, input):
+        data = {"name": input.name}
+        result = GroupService.create_group(data)
+        return cls.build(result)
+
+
+class UpdateGroup(BaseMutation):
+    """Mutación para actualizar un grupo/rol"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+        name = graphene.String(required=True)
+
+    group = graphene.Field(GroupType)
+
+    @classmethod
+    def mutate(cls, root, info, id, name):
+        data = {"name": name}
+        result = GroupService.update_group(id, data)
+        return cls.build(result)
+
+
+class DeleteGroup(BaseMutation):
+    """Mutación para eliminar un grupo/rol"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info, id):
+        result = GroupService.delete_group(id)
+        return cls.build(result)
+
+
+# ============================================
+# MUTACIONES DE PERFILES
+# ============================================
+
+
+class CreateProfile(BaseMutation):
+    """Mutación para crear un perfil"""
+
+    class Arguments:
+        input = ProfileInputType(required=True)
+
+    profile = graphene.Field(ProfileType)
+
+    @classmethod
+    def mutate(cls, root, info, input):
+        data = {
+            "user_id": input.user_id,
+            "ocupation": input.get("ocupation"),
+        }
+        result = ProfileService.create_profile(data)
+        return cls.build(result)
+
+
+class UpdateProfile(BaseMutation):
+    """Mutación para actualizar un perfil"""
+
+    class Arguments:
+        user_id = graphene.Int(required=True)
+        ocupation = graphene.String(required=False)
+
+    profile = graphene.Field(ProfileType)
+
+    @classmethod
+    def mutate(cls, root, info, user_id, ocupation=None):
+        data = {}
+        if ocupation is not None:
+            data["ocupation"] = ocupation
+        result = ProfileService.update_profile(user_id, data)
+        return cls.build(result)
+
+
+class DeleteProfile(BaseMutation):
+    """Mutación para eliminar un perfil"""
+
+    class Arguments:
+        user_id = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info, user_id):
+        result = ProfileService.delete_profile(user_id)
+        return cls.build(result)
+
+
+# ============================================
+# MUTACIONES DE CATEGORÍAS DE PERMISOS
+# ============================================
+
+
+class CreatePermissionCategory(BaseMutation):
+    """Mutación para crear una categoría de permisos"""
+
+    class Arguments:
+        input = PermissionCategoryInputType(required=True)
+
+    category = graphene.Field(PermissionCategoryType)
+
+    @classmethod
+    def mutate(cls, root, info, input):
+        data = {
+            "name": input.name,
+            "code": input.code,
+            "parent_id": input.get("parent_id"),
+            "is_active": input.get("is_active", True),
+        }
+        result = PermissionCategoryService.create_category(data)
+        return cls.build(result)
+
+
+class UpdatePermissionCategory(BaseMutation):
+    """Mutación para actualizar una categoría de permisos"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+        name = graphene.String(required=False)
+        code = graphene.String(required=False)
+        is_active = graphene.Boolean(required=False)
+
+    category = graphene.Field(PermissionCategoryType)
+
+    @classmethod
+    def mutate(cls, root, info, id, **kwargs):
+        data = {k: v for k, v in kwargs.items() if v is not None}
+        result = PermissionCategoryService.update_category(id, data)
+        return cls.build(result)
+
+
+class DeletePermissionCategory(BaseMutation):
+    """Mutación para eliminar una categoría de permisos"""
+
+    class Arguments:
+        id = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info, id):
+        result = PermissionCategoryService.delete_category(id)
+        return cls.build(result)
+
+
+# ============================================
+# MUTACIONES DE ASIGNACIÓN DE PERMISOS
+# ============================================
+
+
+class AssignPermissionToCategory(BaseMutation):
+    """Mutación para asignar un permiso a una categoría"""
+
+    class Arguments:
+        input = PermissionCategoryPermissionInputType(required=True)
+
+    assignment = graphene.Field(PermissionCategoryPermissionType)
+
+    @classmethod
+    def mutate(cls, root, info, input):
+        data = {
+            "category_id": input.category_id,
+            "permission_id": input.permission_id,
+            "label": input.get("label", ""),
+        }
+        result = PermissionCategoryPermissionService.assign_permission(data)
+        return cls.build(result)
+
+
+class RemovePermissionFromCategory(BaseMutation):
+    """Mutación para remover un permiso de una categoría"""
+
+    class Arguments:
+        assignment_id = graphene.Int(required=True)
+
+    @classmethod
+    def mutate(cls, root, info, assignment_id):
+        result = PermissionCategoryPermissionService.remove_permission(assignment_id)
+        return cls.build(result)
+
+
+# ============================================
+# AGRUPACIÓN DE MUTACIONES
+# ============================================
+
+
+class UserMutations(graphene.ObjectType):
+    """Agrupa todas las mutaciones de usuarios"""
+
+    create_user = CreateUser.Field()
+    update_user = UpdateUser.Field()
+    delete_user = DeleteUser.Field()
+
+
+class GroupMutations(graphene.ObjectType):
+    """Agrupa todas las mutaciones de grupos"""
+
+    create_group = CreateGroup.Field()
+    update_group = UpdateGroup.Field()
+    delete_group = DeleteGroup.Field()
+
+
+class ProfileMutations(graphene.ObjectType):
+    """Agrupa todas las mutaciones de perfiles"""
+
+    create_profile = CreateProfile.Field()
+    update_profile = UpdateProfile.Field()
+    delete_profile = DeleteProfile.Field()
+
+
+class PermissionMutations(graphene.ObjectType):
+    """Agrupa todas las mutaciones de permisos"""
+
+    create_permission_category = CreatePermissionCategory.Field()
+    update_permission_category = UpdatePermissionCategory.Field()
+    delete_permission_category = DeletePermissionCategory.Field()
+    assign_permission_to_category = AssignPermissionToCategory.Field()
+    remove_permission_from_category = RemovePermissionFromCategory.Field()

@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  django:
+    build:
+      dockerfile: Dockerfile
+    environment:
+      ENVIRONMENT: development
+    command: python manage.py runserver 0.0.0.0:8000
+
+networks:
+  django_network:
+    external: true

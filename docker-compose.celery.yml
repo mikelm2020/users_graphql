@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  django:
+    depends_on:
+      - rabbitmq
+
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery_worker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      django:
+        condition: service_started
+    command: >
+      bash -c "celery -A users_graphl worker -l info"
+    environment:
+      CELERY_BROKER_URL: ${BROKER_URL}
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    networks:
+      - django_network
+    restart: unless-stopped
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery_beat
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      django:
+        condition: service_started
+    command: >
+      bash -c "celery -A users_graphl beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
+    environment:
+      CELERY_BROKER_URL: ${BROKER_URL}
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    networks:
+      - django_network
+    restart: unless-stopped
+
+networks:
+  django_network:
+    external: true
