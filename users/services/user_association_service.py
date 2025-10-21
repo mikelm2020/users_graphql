@@ -18,7 +18,6 @@ class UserAssociationService:
             )
             return {
                 "success": True,
-                "message": "Asociación usuario-proveedor creada",
                 "association": association,
             }
         except Exception as e:
@@ -42,7 +41,6 @@ class UserAssociationService:
             )
             return {
                 "success": True,
-                "message": "Asociación usuario-mayorista creada",
                 "association": association,
             }
         except Exception as e:

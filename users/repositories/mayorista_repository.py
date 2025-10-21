@@ -3,8 +3,7 @@ from typing import Optional
 from django.contrib.auth import get_user_model
 
 from abstracts.repositories import BaseRepositoryBuilder
-
-from .models import Mayorista
+from users.models import Mayorista
 
 User = get_user_model()
 

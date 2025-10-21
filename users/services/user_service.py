@@ -466,37 +466,24 @@ class MayoristaUserCreationService:
 
     @staticmethod
     @transaction.atomic
-    def create_admin_mayorista_user(
-        role_id: int, user_data: dict, mayorista_id: int = None
-    ) -> dict:
+    def create_admin_mayorista_user(user_data: dict, mayorista_id: int = None) -> dict:
         """Crea usuario Admin Mayorista"""
         # Validar unicidad del usuario
-        user_validation = UserService.validate_user_uniqueness(
-            user_data["username"], user_data["email"]
-        )
-        if not user_validation["success"]:
-            return {
-                "success": False,
-                "message": user_validation["message"],
-                "user": None,
-                "provider": None,
-                "mayorista": None,
-            }
 
-        # Validar rol
-        role_result = UserService.validate_role_exists_and_matches(
-            role_id, "Admin Mayorista"
-        )
-        if not role_result["success"]:
-            return {
-                "success": False,
-                "message": role_result["message"],
-                "user": None,
-                "provider": None,
-                "mayorista": None,
-            }
+        # # Validar rol
+        # role_result = UserService.validate_role_exists_and_matches(
+        #     role_id, "Admin Mayorista"
+        # )
+        # if not role_result["success"]:
+        #     return {
+        #         "success": False,
+        #         "message": role_result["message"],
+        #         "user": None,
+        #         "provider": None,
+        #         "mayorista": None,
+        #     }
 
-        role = role_result["role"]
+        # role = role_result["role"]
 
         # Obtener mayorista
         if mayorista_id:
@@ -516,15 +503,7 @@ class MayoristaUserCreationService:
         mayorista = mayorista_result["mayorista"]
 
         # Crear usuario (CON rol para admin mayorista)
-        user_result = UserService.create_base_user(
-            username=user_data["username"],
-            email=user_data["email"],
-            password=user_data["password"],
-            name=user_data["name"],
-            paternal_sure_name=user_data["paternal_sure_name"],
-            maternal_sure_name=user_data["maternal_sure_name"],
-            role=role,  # ✅ Admin Mayorista SÍ tiene rol
-        )
+        user_result = UserService.create_user(user_data)
 
         if not user_result["success"]:
             return {
@@ -537,8 +516,8 @@ class MayoristaUserCreationService:
 
         user = user_result["user"]
 
-        # Actualizar perfil
-        UserService.update_user_profile_ocupation(user, user_data.get("ocupation"))
+        # # Actualizar perfil
+        # UserService.update_user_profile_ocupation(user, user_data.get("ocupation"))
 
         # Crear asociación
         association_result = UserAssociationService.create_mayorista_association(

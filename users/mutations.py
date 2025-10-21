@@ -9,18 +9,21 @@ from .services.permission_service import (
     PermissionCategoryService,
 )
 from .services.profile_service import ProfileService
-from .services.user_service import UserService
+from .services.user_service import MayoristaUserCreationService, UserService
 from .types import (
     GroupInputType,
     GroupType,
+    MayoristaType,
     PermissionCategoryInputType,
     PermissionCategoryPermissionInputType,
     PermissionCategoryPermissionType,
     PermissionCategoryType,
     ProfileInputType,
     ProfileType,
-    ProviderOption,
-    TypeofUser,
+    ProviderInputType,
+    ProviderOptionEnum,
+    ProviderType,
+    TypeofUserEnum,
     UserInputType,
     UserType,
 )
@@ -34,25 +37,36 @@ class CreateUser(BaseMutation):
     """Mutación para crear un usuario"""
 
     class Arguments:
-        input = UserInputType(required=True)
-        user_type = TypeofUser(required=True)
+        user_data = UserInputType(required=True)
+        user_type = TypeofUserEnum(required=True)
+
+        # Para tipo "provider" - OPCIONALES
+        provider_option = ProviderOptionEnum(required=False)  # Enum en lugar de String
+        provider_id = graphene.ID(required=False)
+        provider_data = ProviderInputType(required=False)
+
+        # Para tipo "mayorista" - OPCIONALES
+        role_id = graphene.ID(required=False)
+        mayorista_id = graphene.ID(required=False)
 
     user = graphene.Field(UserType)
+    provider = graphene.Field(ProviderType)
+    mayorista = graphene.Field(MayoristaType)
 
     @classmethod
-    def mutate(cls, root, info, user_type, input, **kwargs):
+    def mutate(cls, root, info, user_type, user_data, **kwargs):
         data = {
-            "username": input.username,
-            "email": input.email,
-            "password": input.password,
-            "name": input.name,
-            "paternal_sure_name": input.paternal_sure_name,
-            "maternal_sure_name": input.maternal_sure_name,
-            "role_id": input.get("role_id"),
-            "is_active": input.get("is_active", True),
+            "username": user_data.username,
+            "email": user_data.email,
+            "password": user_data.password,
+            "name": user_data.name,
+            "paternal_sure_name": user_data.paternal_sure_name,
+            "maternal_sure_name": user_data.maternal_sure_name,
+            "role_id": user_data.get("role_id"),
+            "is_active": user_data.get("is_active", True),
         }
 
-        if user_type == TypeofUser.TYPE_PROVIDER:
+        if user_type == TypeofUserEnum.TYPE_PROVIDER:
             provider_option = kwargs.get("provider_option")
 
             if not provider_option:
@@ -64,7 +78,7 @@ class CreateUser(BaseMutation):
                 return cls.build(result)
 
             # --- CASO 1A: Si el proveedor existe
-            if provider_option == ProviderOption.OPTION_EXISTS:
+            if provider_option == ProviderOptionEnum.OPTION_EXISTS:
                 provider_id = kwargs("provider_id")
 
                 if not provider_id:
@@ -81,7 +95,7 @@ class CreateUser(BaseMutation):
                     )
                 )
                 return cls.build(result)
-            elif provider_option == ProviderOption.OPTION_NEW:
+            elif provider_option == ProviderOptionEnum.OPTION_NEW:
                 provider_data_input = kwargs.get("provider_data")
 
                 if not provider_data_input:
@@ -103,8 +117,11 @@ class CreateUser(BaseMutation):
                     provider_data=provider_data_dict, user_data=data
                 )
                 return cls.build(result)
-        elif user_type == TypeofUser.TYPE_MAYORISTA:
-            result = UserService.create_user(data)
+        elif user_type == TypeofUserEnum.TYPE_MAYORISTA:
+            # result = UserService.create_user(data)
+            result = MayoristaUserCreationService.create_admin_mayorista_user(
+                user_data=user_data, mayorista_id=1
+            )
             return cls.build(result)
 
 

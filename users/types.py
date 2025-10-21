@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group, Permission
 from graphene_django import DjangoObjectType
 
 from .models import (
+    Mayorista,
     PermissionCategory,
     PermissionCategoryPermission,
     Profile,
@@ -97,24 +98,30 @@ class PermissionCategoryType(DjangoObjectType):
 class ProviderType(DjangoObjectType):
     class Meta:
         model = Provider
-        fields = "(__all__)"
+        fields = "__all__"
 
 
 class WarehouseType(DjangoObjectType):
     class Meta:
         model = Warehouse
-        fields = "(__all__)"
+        fields = "__all__"
+
+
+class MayoristaType(DjangoObjectType):
+    class Meta:
+        model = Mayorista
+        fields = "__all__"
 
 
 # ============================================
 # ENUM TYPES
 # ============================================
-class TypeofUser(graphene.Enum):
+class TypeofUserEnum(graphene.Enum):
     TYPE_MAYORISTA = "mayorista"
     TYPE_PROVIDER = "provider"
 
 
-class ProviderOption(graphene.Enum):
+class ProviderOptionEnum(graphene.Enum):
     OPTION_NEW = "nuevo"
     OPTION_EXISTS = "existente"
 

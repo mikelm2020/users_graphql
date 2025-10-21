@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from users.models import Profile, User
+from users.models import Mayorista, Profile, Provider, User, UserAssociation
 
 
 # Register your models here.
@@ -25,3 +25,26 @@ class ProfileAdmin(admin.ModelAdmin):
 
     list_display = ("user_id", "ocupation")
     ordering = ("user_id",)
+
+
+@admin.register(UserAssociation)
+class UserAssociationAdmin(admin.ModelAdmin):
+    """Admin View for UserAssociation"""
+
+    list_display = ("id", "provider_id", "mayorista_id", "user_id")
+
+
+@admin.register(Mayorista)
+class MayoristaAdmin(admin.ModelAdmin):
+    """Admin View for Mayorista"""
+
+    list_display = ("id", "name")
+    ordering = ("name",)
+
+
+@admin.register(Provider)
+class ProviderAdmin(admin.ModelAdmin):
+    """Admin View for Provider"""
+
+    list_display = ("id", "name", "company_name", "company_email")
+    ordering = ("name",)

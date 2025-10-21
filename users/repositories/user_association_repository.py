@@ -1,8 +1,7 @@
 from django.contrib.auth import get_user_model
 
 from abstracts.repositories import BaseRepositoryBuilder
-
-from .models import Mayorista, Provider, UserAssociation
+from users.models import Mayorista, Provider, UserAssociation
 
 User = get_user_model()
 

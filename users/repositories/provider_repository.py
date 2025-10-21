@@ -4,8 +4,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 
 from abstracts.repositories import BaseRepositoryBuilder
-
-from .models import Provider
+from users.models import Provider
 
 User = get_user_model()
 
