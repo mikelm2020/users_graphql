@@ -200,3 +200,23 @@ class UserAssociation(models.Model):
     class Meta:
         verbose_name = _("Asociación de usuarios")
         verbose_name_plural = _("Asociaciones de usuarios")
+
+
+class Warehouse(Traceable):
+    provider_id = models.ForeignKey(Provider, on_delete=models.CASCADE)
+    name = models.CharField("Nombre", max_length=150)
+    addres_line1 = models.CharField("Domicilio 1", max_length=150)
+    addres_line2 = models.CharField("Domicilio 2", max_length=150)
+    city = models.CharField("Ciudad", max_length=150)
+    state = models.CharField("Estado", max_length=150)
+    zip_code = models.CharField("CP", max_length=5)
+    country = models.CharField("País", max_length=150)
+    latitude = models.DecimalField("Latitud", max_digits=10, decimal_places=2)
+    longitude = models.DecimalField("Latitud", max_digits=10, decimal_places=2)
+
+    class Meta:
+        verbose_name = _("Almacen")
+        verbose_name_plural = _("Almacenes")
+
+    def __str__(self):
+        return self.name

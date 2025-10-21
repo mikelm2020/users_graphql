@@ -19,6 +19,8 @@ from .types import (
     PermissionCategoryType,
     ProfileInputType,
     ProfileType,
+    ProviderOption,
+    TypeofUser,
     UserInputType,
     UserType,
 )
@@ -33,11 +35,12 @@ class CreateUser(BaseMutation):
 
     class Arguments:
         input = UserInputType(required=True)
+        user_type = TypeofUser(required=True)
 
     user = graphene.Field(UserType)
 
     @classmethod
-    def mutate(cls, root, info, input):
+    def mutate(cls, root, info, user_type, input, **kwargs):
         data = {
             "username": input.username,
             "email": input.email,
@@ -48,8 +51,61 @@ class CreateUser(BaseMutation):
             "role_id": input.get("role_id"),
             "is_active": input.get("is_active", True),
         }
-        result = UserService.create_user(data)
-        return cls.build(result)
+
+        if user_type == TypeofUser.TYPE_PROVIDER:
+            provider_option = kwargs.get("provider_option")
+
+            if not provider_option:
+                result = {
+                    "success": False,
+                    "message": "Debe especificar una opción (nuevo o existente)",
+                    "user": None,
+                }
+                return cls.build(result)
+
+            # --- CASO 1A: Si el proveedor existe
+            if provider_option == ProviderOption.OPTION_EXISTS:
+                provider_id = kwargs("provider_id")
+
+                if not provider_id:
+                    result = {
+                        "success": False,
+                        "message": "Debe proporcionar el ID del proveedor existente",
+                        "user": None,
+                    }
+                    return cls.build(result)
+
+                result = result = (
+                    UserService.ProviderUserCreationService.create_user_with_existing_provider(
+                        provider_id=provider_id, user_data=data
+                    )
+                )
+                return cls.build(result)
+            elif provider_option == ProviderOption.OPTION_NEW:
+                provider_data_input = kwargs.get("provider_data")
+
+                if not provider_data_input:
+                    result = {
+                        "success": False,
+                        "message": "Debe proporcionar los datos del nuevo proveedor",
+                        "user": None,
+                    }
+                    return cls.build(result)
+                provider_data_dict = {
+                    "name": provider_data_input.name,
+                    "kam": provider_data_input.kam,
+                    "rfc": provider_data_input.rfc,
+                    "company_name": provider_data_input.company_name,
+                    "company_email": provider_data_input.company_email,
+                }
+
+                result = UserService.ProviderUserCreationService.create_user_with_new_provider(
+                    provider_data=provider_data_dict, user_data=data
+                )
+                return cls.build(result)
+        elif user_type == TypeofUser.TYPE_MAYORISTA:
+            result = UserService.create_user(data)
+            return cls.build(result)
 
 
 class UpdateUser(BaseMutation):

@@ -6,6 +6,9 @@ from django.db import transaction
 
 from ..models import User
 from ..repositories.user_repositoy import UserRepository
+from ..services.mayorista_service import MayoristaService
+from ..services.provider_service import ProviderService
+from ..services.user_association_service import UserAssociationService
 
 
 class UserService:
@@ -264,3 +267,296 @@ class UserService:
             }
         except Exception as e:
             return {"success": False, "message": f"Error al obtener usuarios: {str(e)}"}
+
+
+class ProviderUserCreationService:
+    """Servicio orquestador para crear usuarios de tipo PROVEEDOR"""
+
+    @staticmethod
+    @transaction.atomic
+    def create_user_with_existing_provider(provider_id: int, user_data: dict) -> dict:
+        """Crea usuario asociado a proveedor existente"""
+        # Validar unicidad del usuario
+        validation = UserService.validate_user_uniqueness(
+            user_data["username"], user_data["email"]
+        )
+        if not validation["success"]:
+            return {
+                "success": False,
+                "message": validation["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        # Obtener proveedor
+        provider_result = ProviderService.get_existing_provider(provider_id)
+        if not provider_result["success"]:
+            return {
+                "success": False,
+                "message": provider_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        provider = provider_result["provider"]
+
+        # Crear usuario (sin rol para proveedores)
+        user_result = UserService.create_base_user(
+            username=user_data["username"],
+            email=user_data["email"],
+            password=user_data["password"],
+            name=user_data["name"],
+            paternal_sure_name=user_data["paternal_sure_name"],
+            maternal_sure_name=user_data["maternal_sure_name"],
+            role=None,  # ✅ Proveedores no tienen rol
+        )
+
+        if not user_result["success"]:
+            return {
+                "success": False,
+                "message": user_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        user = user_result["user"]
+
+        # Actualizar perfil
+        UserService.update_user_profile_ocupation(user, user_data.get("ocupation"))
+
+        # Crear asociación
+        association_result = UserAssociationService.create_provider_association(
+            user, provider
+        )
+        if not association_result["success"]:
+            return {
+                "success": False,
+                "message": association_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        return {
+            "success": True,
+            "message": f"Usuario '{user.username}' creado y asociado al proveedor '{provider.name}'",
+            "user": user,
+            "provider": provider,
+            "mayorista": None,
+        }
+
+    @staticmethod
+    @transaction.atomic
+    def create_user_with_new_provider(provider_data: dict, user_data: dict) -> dict:
+        """Crea usuario Y proveedor nuevo"""
+        # Validar unicidad del usuario
+        user_validation = UserService.validate_user_uniqueness(
+            user_data["username"], user_data["email"]
+        )
+        if not user_validation["success"]:
+            return {
+                "success": False,
+                "message": user_validation["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        # Validar datos del proveedor
+        provider_validation = ProviderService.validate_new_provider_data(
+            provider_data["rfc"],
+            provider_data["company_name"],
+            provider_data["company_email"],
+        )
+        if not provider_validation["success"]:
+            return {
+                "success": False,
+                "message": provider_validation["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        # Validar KAM
+        kam_result = ProviderService.validate_kam_user(provider_data.get("kam_id"))
+        if not kam_result["success"] and provider_data.get("kam_id"):
+            return {
+                "success": False,
+                "message": kam_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        kam = kam_result.get("kam")
+
+        # Crear proveedor
+        provider_result = ProviderService.create_new_provider(
+            name=provider_data["name"],
+            rfc=provider_data["rfc"],
+            company_name=provider_data["company_name"],
+            company_email=provider_data["company_email"],
+            status=provider_data.get("status", "activo"),
+            kam=kam,
+        )
+
+        if not provider_result["success"]:
+            return {
+                "success": False,
+                "message": provider_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        provider = provider_result["provider"]
+
+        # Crear usuario (sin rol para proveedores)
+        user_result = UserService.create_base_user(
+            username=user_data["username"],
+            email=user_data["email"],
+            password=user_data["password"],
+            name=user_data["name"],
+            paternal_sure_name=user_data["paternal_sure_name"],
+            maternal_sure_name=user_data["maternal_sure_name"],
+            role=None,  # ✅ Proveedores no tienen rol
+        )
+
+        if not user_result["success"]:
+            return {
+                "success": False,
+                "message": user_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        user = user_result["user"]
+
+        # Actualizar perfil
+        UserService.update_user_profile_ocupation(user, user_data.get("ocupation"))
+
+        # Crear asociación
+        association_result = UserAssociationService.create_provider_association(
+            user, provider
+        )
+        if not association_result["success"]:
+            return {
+                "success": False,
+                "message": association_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        return {
+            "success": True,
+            "message": f"Proveedor '{provider.name}' y usuario '{user.username}' creados exitosamente",
+            "user": user,
+            "provider": provider,
+            "mayorista": None,
+        }
+
+
+class MayoristaUserCreationService:
+    """Servicio orquestador para crear usuarios de tipo ADMIN MAYORISTA"""
+
+    @staticmethod
+    @transaction.atomic
+    def create_admin_mayorista_user(
+        role_id: int, user_data: dict, mayorista_id: int = None
+    ) -> dict:
+        """Crea usuario Admin Mayorista"""
+        # Validar unicidad del usuario
+        user_validation = UserService.validate_user_uniqueness(
+            user_data["username"], user_data["email"]
+        )
+        if not user_validation["success"]:
+            return {
+                "success": False,
+                "message": user_validation["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        # Validar rol
+        role_result = UserService.validate_role_exists_and_matches(
+            role_id, "Admin Mayorista"
+        )
+        if not role_result["success"]:
+            return {
+                "success": False,
+                "message": role_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        role = role_result["role"]
+
+        # Obtener mayorista
+        if mayorista_id:
+            mayorista_result = MayoristaService.get_existing_mayorista(mayorista_id)
+        else:
+            mayorista_result = MayoristaService.get_default_mayorista()
+
+        if not mayorista_result["success"]:
+            return {
+                "success": False,
+                "message": mayorista_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        mayorista = mayorista_result["mayorista"]
+
+        # Crear usuario (CON rol para admin mayorista)
+        user_result = UserService.create_base_user(
+            username=user_data["username"],
+            email=user_data["email"],
+            password=user_data["password"],
+            name=user_data["name"],
+            paternal_sure_name=user_data["paternal_sure_name"],
+            maternal_sure_name=user_data["maternal_sure_name"],
+            role=role,  # ✅ Admin Mayorista SÍ tiene rol
+        )
+
+        if not user_result["success"]:
+            return {
+                "success": False,
+                "message": user_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        user = user_result["user"]
+
+        # Actualizar perfil
+        UserService.update_user_profile_ocupation(user, user_data.get("ocupation"))
+
+        # Crear asociación
+        association_result = UserAssociationService.create_mayorista_association(
+            user, mayorista
+        )
+        if not association_result["success"]:
+            return {
+                "success": False,
+                "message": association_result["message"],
+                "user": None,
+                "provider": None,
+                "mayorista": None,
+            }
+
+        return {
+            "success": True,
+            "message": f"Usuario Admin Mayorista '{user.username}' creado y asociado a '{mayorista.name}'",
+            "user": user,
+            "provider": None,
+            "mayorista": mayorista,
+        }

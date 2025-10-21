@@ -4,7 +4,14 @@ import graphene
 from django.contrib.auth.models import Group, Permission
 from graphene_django import DjangoObjectType
 
-from .models import PermissionCategory, PermissionCategoryPermission, Profile, User
+from .models import (
+    PermissionCategory,
+    PermissionCategoryPermission,
+    Profile,
+    Provider,
+    User,
+    Warehouse,
+)
 
 # ============================================
 # TIPOS DE MODELOS
@@ -87,6 +94,31 @@ class PermissionCategoryType(DjangoObjectType):
         return self.get_depth()
 
 
+class ProviderType(DjangoObjectType):
+    class Meta:
+        model = Provider
+        fields = "(__all__)"
+
+
+class WarehouseType(DjangoObjectType):
+    class Meta:
+        model = Warehouse
+        fields = "(__all__)"
+
+
+# ============================================
+# ENUM TYPES
+# ============================================
+class TypeofUser(graphene.Enum):
+    TYPE_MAYORISTA = "mayorista"
+    TYPE_PROVIDER = "provider"
+
+
+class ProviderOption(graphene.Enum):
+    OPTION_NEW = "nuevo"
+    OPTION_EXISTS = "existente"
+
+
 # ============================================
 # INPUT TYPES
 # ============================================
@@ -123,3 +155,24 @@ class PermissionCategoryPermissionInputType(graphene.InputObjectType):
     category_id = graphene.Int(required=True)
     permission_id = graphene.Int(required=True)
     label = graphene.String(required=False)
+
+
+class ProviderInputType(graphene.InputObjectType):
+    name = graphene.String(required=True)
+    kam = graphene.Int(required=False)
+    rfc = graphene.String(required=True)
+    company_name = graphene.String(required=True)
+    company_email = graphene.String(required=True)
+
+
+class WarehouseInputType(graphene.InputObjectType):
+    kam = graphene.Int(required=False)
+    name = graphene.String(required=True)
+    addres_line1 = graphene.String(required=True)
+    addres_line2 = graphene.String(required=True)
+    city = graphene.String(required=True)
+    state = graphene.String(required=True)
+    zip_code = graphene.String(required=True)
+    country = graphene.String(required=True)
+    latitude = graphene.Decimal(required=False)
+    longitude = graphene.Decimal(required=False)
